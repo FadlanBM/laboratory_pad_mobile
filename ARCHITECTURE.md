@@ -2,6 +2,12 @@
 
 Dokumen ini merupakan panduan arsitektur standar produksi (*production-grade*) untuk pengembangan aplikasi Android Native **Manajemen Siswa Laboratorium** menggunakan **Kotlin**, **XML (View Binding)**, **Clean Architecture**, **MVVM (Model-View-ViewModel)**, **Kotlin Coroutines & StateFlow**, serta **Dependency Injection**.
 
+## Login API
+
+Login menggunakan `POST /api/login` dengan email dan kata sandi. Hanya akun dengan `role` `admin` dan `status` `aktif` diterima. Token disimpan di memori selama proses aplikasi berjalan; login diperlukan kembali setelah aplikasi ditutup.
+
+Alamat default debug `http://127.0.0.1:8000/api/` memerlukan perangkat terhubung USB dan `adb reverse tcp:8000 tcp:8000`. Untuk mengakses server melalui jaringan, bangun dengan `./gradlew :app:assembleDebug -PAPI_BASE_URL=http://ALAMAT_SERVER:8000/api/` dan pastikan server menerima koneksi dari perangkat. HTTP hanya diizinkan untuk build debug; gunakan URL HTTPS untuk release. Dokumentasi Postman hanya menyediakan alamat localhost, bukan server publik.
+
 ---
 
 ## Daftar Isi
@@ -261,7 +267,13 @@ class AddStudentUseCase(private val repository: StudentRepository) {
 ## 7. Ringkasan Prinsip Senior Android Engineer
 
 1. **Ubiquitous Language**: Nama modul, tabel, Use Case, dan ViewModel wajib merefleksikan domain bisnis nyata (**Siswa Praktikan Laboratorium**).
-2. **Unidirectional Data Flow (UDF)**: Data mengalir dari Room $ightarrow$ Repository $ightarrow$ ViewModel $ightarrow$ UI State $ightarrow$ XML. User intent mengalir dari UI $ightarrow$ ViewModel $ightarrow$ UseCase.
+2. **Unidirectional Data Flow (UDF)**: Data mengalir dari Room $
+ightarrow$ Repository $
+ightarrow$ ViewModel $
+ightarrow$ UI State $
+ightarrow$ XML. User intent mengalir dari UI $
+ightarrow$ ViewModel $
+ightarrow$ UseCase.
 3. **Single Source of Truth (SSOT)**: Database Room adalah satu-satunya sumber kebenaran data siswa. UI tidak pernah mengedit list memori lokal secara manual, melainkan mengamati `Flow` database.
 4. **Immutability**: UI State diekspos sebagai immutable `StateFlow<StudentListUiState>` untuk mencegah mutasi state yang tidak terprediksi.
 5. **Pure Domain Layer**: Tidak ada dependensi framework Android pada `feature/student/domain/`, memungkinkan unit test berjalan cepat tanpa emulator.

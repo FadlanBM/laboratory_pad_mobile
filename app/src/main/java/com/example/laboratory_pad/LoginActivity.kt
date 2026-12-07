@@ -2,14 +2,23 @@ package com.example.laboratory_pad
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.laboratory_pad.core.common.Resource
+import com.example.laboratory_pad.core.ui.applySystemBarsAndImeInsets
 import com.example.laboratory_pad.databinding.ActivityLoginBinding
+import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
+
+    private companion object {
+        const val TAG = "LoginActivity"
+    }
 
     private lateinit var binding: ActivityLoginBinding
 
@@ -19,47 +28,48 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.loginRoot) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        binding.loginRoot.applySystemBarsAndImeInsets()
 
         setupActions()
     }
 
     private fun setupActions() {
         binding.btnLogin.setOnClickListener {
-            val account = binding.etAccount.text?.toString().orEmpty().trim()
+            val nisn = binding.etAccount.text?.toString().orEmpty().trim()
             val password = binding.etPassword.text?.toString().orEmpty()
+            binding.layoutAccount.error = if (nisn.isEmpty()) "NISN wajib diisi" else null
+            binding.layoutPassword.error = if (password.isEmpty()) "Kata sandi wajib diisi" else null
+            if (nisn.isEmpty() || password.isEmpty()) return@setOnClickListener
 
-            if (account.isEmpty()) {
-                binding.layoutAccount.error = "NIM, NIP, atau Email wajib diisi"
-                binding.etAccount.requestFocus()
-                return@setOnClickListener
+            binding.btnLogin.isEnabled = false
+            val app = application as LaboratoryPadApp
+            Log.d(TAG, "Attempting login for nisn=$nisn")
+            lifecycleScope.launch {
+                val result = app.container.labApiRepository.login(nisn, password)
+                binding.btnLogin.isEnabled = true
+                when (result) {
+                    is Resource.Success -> {
+                        val (user, token) = result.data
+                        Log.i(TAG, "Login succeeded for nama=${user.nama}, role=${user.role}")
+                        app.authToken = token
+                        app.userName = user.nama
+                        startActivity(
+                            Intent(this@LoginActivity, MainActivity::class.java)
+                                .putExtra(MainActivity.EXTRA_USER_NAME, user.nama)
+                        )
+                        finish()
+                    }
+                    is Resource.Error -> {
+                        Log.e(TAG, "Login error: ${result.message}", result.cause)
+                        Toast.makeText(this@LoginActivity, result.message, Toast.LENGTH_LONG).show()
+                    }
+                    is Resource.Loading -> Unit
+                }
             }
-            binding.layoutAccount.error = null
-
-            if (password.isEmpty()) {
-                binding.layoutPassword.error = "Kata sandi wajib diisi"
-                binding.etPassword.requestFocus()
-                return@setOnClickListener
-            }
-            binding.layoutPassword.error = null
-
-            // Berhasil login -> Navigasi ke MainActivity
-            Toast.makeText(this, "Login berhasil, selamat datang!", Toast.LENGTH_SHORT).show()
-            val intent = Intent(this, MainActivity::class.java)
-            startActivity(intent)
-            finish()
         }
 
         binding.tvForgotPassword.setOnClickListener {
             Toast.makeText(this, "Silakan hubungi admin laboratorium untuk reset password.", Toast.LENGTH_LONG).show()
-        }
-
-        binding.tvHelpdesk.setOnClickListener {
-            Toast.makeText(this, "Menghubungkan ke Helpdesk Lab Sains & Komputasi...", Toast.LENGTH_SHORT).show()
         }
     }
 }

@@ -46,7 +46,15 @@ class SplashActivity : AppCompatActivity() {
                 delay(frameDelayMillis)
             }
 
-            startActivity(Intent(this@SplashActivity, LoginActivity::class.java))
+            val app = application as LaboratoryPadApp
+            val nextIntent = if (!app.authToken.isNullOrBlank()) {
+                Intent(this@SplashActivity, MainActivity::class.java).apply {
+                    app.userName?.let { putExtra(MainActivity.EXTRA_USER_NAME, it) }
+                }
+            } else {
+                Intent(this@SplashActivity, LoginActivity::class.java)
+            }
+            startActivity(nextIntent)
             finish()
         }
     }

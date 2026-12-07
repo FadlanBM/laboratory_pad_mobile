@@ -101,16 +101,16 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/header_section">
 
-                <!-- Label NIM / NIP / Email -->
+                <!-- Label NISN -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="NIM / NIP / Email"
+                    android:text="NISN"
                     android:textColor="#1E293B"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <!-- Input Box NIM / NIP / Email -->
+                <!-- Input NISN -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layout_account"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -133,9 +133,9 @@
                         android:id="@+id/et_account"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Masukkan NIM, NIP, atau Email institusi"
+                        android:hint="Masukkan NISN"
                         android:imeOptions="actionNext"
-                        android:inputType="textEmailAddress"
+                        android:inputType="text"
                         android:paddingVertical="14dp"
                         android:singleLine="true"
                         android:textColor="#0F172A"
@@ -188,7 +188,7 @@
                         android:textSize="13sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Row Opsi: Ingat Saya & Lupa Password? -->
+                <!-- Lupa password -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -196,19 +196,6 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.checkbox.MaterialCheckBox
-                        android:id="@+id/cb_remember_me"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:buttonTint="#2563EB" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="Ingat saya"
-                        android:textColor="#475569"
-                        android:textSize="12sp" />
 
                     <View
                         android:layout_width="0dp"
@@ -261,29 +248,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/form_section"
                 app:layout_constraintVertical_bias="1.0">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Butuh bantuan aktivasi akun laboratorium?"
-                    android:textColor="#64748B"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/tv_helpdesk"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:drawableStart="@drawable/ic_help_circle"
-                    android:drawablePadding="5dp"
-                    android:padding="4dp"
-                    android:text="Hubungi Helpdesk Lab"
-                    android:textColor="#2563EB"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
