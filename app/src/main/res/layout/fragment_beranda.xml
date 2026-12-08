@@ -105,6 +105,49 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Loading Skeleton (stat cards + active loans) -->
+            <LinearLayout
+                android:id="@+id/layout_beranda_skeleton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal">
+
+                    <include layout="@layout/item_beranda_stat_skeleton" />
+
+                    <include
+                        layout="@layout/item_beranda_stat_skeleton"
+                        android:layout_marginStart="10dp" />
+
+                    <include
+                        layout="@layout/item_beranda_stat_skeleton"
+                        android:layout_marginStart="10dp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="180dp"
+                    android:layout_height="18dp"
+                    android:layout_marginTop="28dp"
+                    android:background="@drawable/bg_skeleton_box" />
+
+                <include layout="@layout/item_active_loan_skeleton" />
+
+                <include layout="@layout/item_active_loan_skeleton" />
+            </LinearLayout>
+
+            <!-- Data content -->
+            <LinearLayout
+                android:id="@+id/layout_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
             <!-- 3 Stat Cards Row -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -408,6 +451,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+
+            </LinearLayout>
 
             <!-- Quick Scan Card -->
             <LinearLayout

@@ -86,10 +86,13 @@
                         android:layout_width="68dp"
                         android:layout_height="68dp">
 
-                        <View
+                        <ImageView
+                            android:id="@+id/iv_avatar"
                             android:layout_width="68dp"
                             android:layout_height="68dp"
-                            android:background="@drawable/bg_item_thumb_soft_blue" />
+                            android:background="@drawable/bg_item_thumb_soft_blue"
+                            android:contentDescription="Foto profil"
+                            android:scaleType="centerCrop" />
 
                         <LinearLayout
                             android:id="@+id/btn_edit_avatar"
@@ -226,6 +229,72 @@
                             android:text="-"
                             android:textColor="#64748B"
                             android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <!-- Jenis kelamin -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_user_circle"
+                            android:contentDescription="Jenis kelamin" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Jenis Kelamin:"
+                            android:textColor="#64748B"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tv_profile_gender"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="-"
+                            android:textColor="#334155"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Status akun -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_verified_seal"
+                            android:contentDescription="Status akun" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Status Akun:"
+                            android:textColor="#64748B"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tv_profile_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="-"
+                            android:textColor="#334155"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

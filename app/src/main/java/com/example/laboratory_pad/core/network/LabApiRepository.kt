@@ -134,6 +134,19 @@ class LabApiRepository(
         }
     }
 
+    suspend fun uploadProfilePhoto(bytes: ByteArray, fileName: String, mimeType: String): Resource<UserProfile> =
+        withContext(dispatchers.io) {
+            when (val res = apiClient.postMultipart("profile/foto", "foto", fileName, mimeType, bytes)) {
+                is Resource.Success -> {
+                    val userObj = res.data.optJSONObject("user")
+                    userObj?.let { Resource.Success(ApiJsonParser.parseUserProfile(it)) }
+                        ?: Resource.Error("Respons foto profil tidak valid")
+                }
+                is Resource.Error -> res
+                is Resource.Loading -> Resource.Loading
+            }
+        }
+
     suspend fun changePassword(
         currentPassword: String,
         newPassword: String,

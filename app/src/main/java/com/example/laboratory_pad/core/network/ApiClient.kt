@@ -25,6 +25,64 @@ class ApiClient(
 
     fun delete(path: String): Resource<JSONObject> = request("DELETE", path, null)
 
+    fun postMultipart(path: String, fieldName: String, fileName: String, mimeType: String, bytes: ByteArray): Resource<JSONObject> {
+        val cleanPath = path.trimStart('/')
+        val fullUrl = baseUrl + cleanPath
+        val boundary = "----LabPadBoundary" + System.currentTimeMillis()
+        return try {
+            val connection = URL(fullUrl).openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 60_000
+                connection.doOutput = true
+                connection.setRequestProperty("Accept", "application/json")
+                connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                tokenProvider()?.takeIf { it.isNotBlank() }?.let { token ->
+                    connection.setRequestProperty("Authorization", "Bearer $token")
+                }
+
+                connection.outputStream.use { output ->
+                    val writer = output.bufferedWriter(Charsets.UTF_8)
+                    writer.write("--$boundary\r\n")
+                    writer.write("Content-Disposition: form-data; name=\"$fieldName\"; filename=\"$fileName\"\r\n")
+                    writer.write("Content-Type: $mimeType\r\n\r\n")
+                    writer.flush()
+                    output.write(bytes)
+                    output.flush()
+                    writer.write("\r\n--$boundary--\r\n")
+                    writer.flush()
+                }
+
+                Log.d(TAG, "--> POST $fullUrl (multipart, ${bytes.size} bytes)")
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val raw = stream?.bufferedReader()?.use { it.readText() }.orEmpty().trim()
+                Log.d(TAG, "<-- POST $fullUrl status=$status bodyLength=${raw.length}")
+
+                if (raw.isBlank() || !raw.startsWith("{")) {
+                    Resource.Error("HTTP $status: Respons server tidak valid")
+                } else {
+                    val json = JSONObject(raw)
+                    if (status in 200..299 && json.optString("status") != "error") {
+                        Resource.Success(json)
+                    } else {
+                        Resource.Error(extractErrorMessage(json, status))
+                    }
+                }
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: IOException) {
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+            Log.e(TAG, "Multipart IOException for $fullUrl: $detail", e)
+            Resource.Error("Tidak dapat mengunggah foto: $detail", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "Multipart error for $fullUrl", e)
+            Resource.Error(e.localizedMessage ?: "Gagal mengunggah foto", e)
+        }
+    }
+
     private fun request(method: String, path: String, body: JSONObject?): Resource<JSONObject> {
         val cleanPath = path.trimStart('/')
         val primaryUrl = baseUrl + cleanPath

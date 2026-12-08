@@ -1,5 +1,7 @@
 package com.example.laboratory_pad
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -19,6 +21,8 @@ class BerandaFragment : Fragment() {
 
     private var _binding: FragmentBerandaBinding? = null
     private val binding get() = _binding!!
+
+    private var skeletonAnimator: ObjectAnimator? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -65,24 +69,50 @@ class BerandaFragment : Fragment() {
     }
 
     private fun loadBeranda() {
+        setLoadingSkeleton(visible = true)
         val repo = (requireActivity().application as LaboratoryPadApp).container.labApiRepository
         viewLifecycleOwner.lifecycleScope.launch {
-            when (val res = repo.getBeranda()) {
-                is Resource.Success -> {
-                    val data = res.data
-                    setUserName(data.userNama)
-                    binding.tvStatDipinjam.text = data.stats.sedangDipinjam.toString()
-                    binding.tvStatMenunggu.text = data.stats.menungguApproval.toString()
-                    binding.tvStatPengembalian.text = data.stats.pengembalian.toString()
-                    renderActiveLoans(data.peminjamanAktif)
-                }
-                is Resource.Error -> {
-                    context?.let {
-                        Toast.makeText(it, res.message, Toast.LENGTH_SHORT).show()
+            try {
+                when (val res = repo.getBeranda()) {
+                    is Resource.Success -> {
+                        val data = res.data
+                        setUserName(data.userNama)
+                        binding.tvStatDipinjam.text = data.stats.sedangDipinjam.toString()
+                        binding.tvStatMenunggu.text = data.stats.menungguApproval.toString()
+                        binding.tvStatPengembalian.text = data.stats.pengembalian.toString()
+                        renderActiveLoans(data.peminjamanAktif)
                     }
+                    is Resource.Error -> {
+                        context?.let {
+                            Toast.makeText(it, res.message, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    is Resource.Loading -> Unit
                 }
-                is Resource.Loading -> Unit
+            } finally {
+                setLoadingSkeleton(visible = false)
             }
+        }
+    }
+
+    private fun setLoadingSkeleton(visible: Boolean) {
+        if (_binding == null) return
+        val skeleton = binding.layoutBerandaSkeleton
+        if (visible) {
+            skeleton.visibility = View.VISIBLE
+            skeletonAnimator?.cancel()
+            skeletonAnimator = ObjectAnimator.ofFloat(skeleton, View.ALPHA, 0.45f, 1f).apply {
+                duration = 700L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                start()
+            }
+        } else {
+            skeletonAnimator?.cancel()
+            skeletonAnimator = null
+            skeleton.alpha = 1f
+            skeleton.visibility = View.GONE
+            binding.layoutContent.visibility = View.VISIBLE
         }
     }
 
@@ -127,6 +157,8 @@ class BerandaFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        skeletonAnimator?.cancel()
+        skeletonAnimator = null
         _binding = null
     }
 }

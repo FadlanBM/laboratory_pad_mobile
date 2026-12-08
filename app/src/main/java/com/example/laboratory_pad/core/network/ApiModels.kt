@@ -1,5 +1,6 @@
 package com.example.laboratory_pad.core.network
 
+import com.example.laboratory_pad.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -16,7 +17,9 @@ data class UserProfile(
     val ktmTerverifikasi: Boolean,
     val notifikasiAktif: Boolean,
     val pengingatAktif: Boolean,
-    val tema: String
+    val tema: String,
+    val fotoUrl: String? = null,
+    val jenisKelamin: String? = null
 )
 
 data class ProfileStats(
@@ -193,11 +196,18 @@ object ApiJsonParser {
             nis = obj.optNullableString("nis") ?: obj.optNullableString("nomor_induk"),
             kelas = obj.optNullableString("kelas"),
             institusi = obj.optNullableString("institusi"),
-            telepon = obj.optNullableString("telepon") ?: obj.optNullableString("no_telp"),
+            telepon = (obj.optNullableString("telepon") ?: obj.optNullableString("no_telp"))
+                ?.takeIf { it != "-" },
             ktmTerverifikasi = obj.optBoolean("ktm_terverifikasi", false),
             notifikasiAktif = obj.optBoolean("notifikasi_aktif", true),
             pengingatAktif = obj.optBoolean("pengingat_aktif", true),
-            tema = obj.optString("tema", "terang")
+            tema = obj.optString("tema", "terang"),
+            jenisKelamin = obj.optNullableString("jenis_kelamin"),
+            fotoUrl = obj.optNullableString("foto_url")
+                ?: obj.optNullableString("foto")?.let { path ->
+                    if (path.startsWith("http")) path
+                    else BuildConfig.API_BASE_URL.removeSuffix("api/") + "storage/" + path
+                }
         )
     }
 

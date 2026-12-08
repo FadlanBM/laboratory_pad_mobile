@@ -70,6 +70,10 @@ class RiwayatFragment : Fragment() {
             }
         }
 
+        binding.btnEmptyAction.setOnClickListener {
+            (activity as? MainActivity)?.switchTab(MainActivity.TAB_BARANG)
+        }
+
         binding.etSearchHistory.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -136,6 +140,23 @@ class RiwayatFragment : Fragment() {
             matchesStatus && matchesSearch
         }
         adapter.submitList(filtered)
+        renderEmptyState(filtered.isEmpty())
+    }
+
+    private fun renderEmptyState(isEmpty: Boolean) {
+        binding.cardEmptyState.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        if (!isEmpty) return
+
+        val isUnfiltered = selectedStatus == "semua" && searchQuery.isBlank()
+        binding.tvEmptyTitle.text =
+            if (isUnfiltered) "Belum Ada Riwayat Peminjaman" else "Riwayat Tidak Ditemukan"
+        binding.tvEmptySubtitle.text =
+            if (isUnfiltered) {
+                "Ajukan peminjaman alat laboratorium terlebih dahulu untuk melihat riwayat di sini."
+            } else {
+                "Tidak ada peminjaman yang cocok dengan filter atau pencarian Anda."
+            }
+        binding.btnEmptyAction.visibility = if (isUnfiltered) View.VISIBLE else View.GONE
     }
 
     private fun selectChip(selected: TextView, allChips: List<TextView>) {

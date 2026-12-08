@@ -1,6 +1,7 @@
 package com.example.laboratory_pad
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -10,6 +11,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
@@ -46,7 +48,7 @@ class ProfilFragment : Fragment() {
         }
 
         binding.btnEditAvatar.setOnClickListener {
-            showEditProfileDialog()
+            pickProfilePhoto()
         }
 
         binding.cardStatBarangAktif.setOnClickListener {
@@ -168,66 +170,227 @@ class ProfilFragment : Fragment() {
         val kelasText = user.kelas?.takeIf { it.isNotBlank() } ?: user.institusi?.takeIf { it.isNotBlank() } ?: "Siswa"
         binding.tvProfileKelas.text = kelasText
         binding.tvProfileEmail.text = user.email.ifBlank { "-" }
-        binding.tvProfileTelepon.text = user.telepon?.takeIf { it.isNotBlank() } ?: "-"
+        binding.tvProfileTelepon.text = user.telepon?.takeIf { it.isNotBlank() } ?: "Belum diisi"
+        binding.tvProfileGender.text = when (user.jenisKelamin?.lowercase()) {
+            "l", "laki-laki", "pria", "male" -> "Laki-laki"
+            "p", "perempuan", "wanita", "female" -> "Perempuan"
+            else -> "Belum diisi"
+        }
+        binding.tvProfileStatus.text = when (user.status.lowercase()) {
+            "aktif", "active" -> "Aktif"
+            "nonaktif", "inactive" -> "Nonaktif"
+            "pending" -> "Menunggu verifikasi"
+            else -> user.status.ifBlank { "-" }
+        }
+        loadAvatar(user.fotoUrl)
+    }
+
+    private val photoPicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) uploadProfilePhoto(uri)
+    }
+
+    private fun pickProfilePhoto() {
+        photoPicker.launch("image/*")
+    }
+
+    private fun uploadProfilePhoto(uri: android.net.Uri) {
+        val ctx = context ?: return
+        val resolver = ctx.contentResolver
+        val bytes = runCatching {
+            resolver.openInputStream(uri)?.use { it.readBytes() }
+        }.getOrNull()
+
+        if (bytes == null) {
+            Toast.makeText(ctx, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (bytes.size > 2 * 1024 * 1024) {
+            Toast.makeText(ctx, "Ukuran gambar maksimal 2 MB", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val mimeType = resolver.getType(uri) ?: "image/*"
+        val fileName = "avatar." + (mimeType.substringAfterLast('/', "jpg"))
+        Toast.makeText(ctx, "Mengunggah foto profil...", Toast.LENGTH_SHORT).show()
+
+        val app = requireActivity().application as LaboratoryPadApp
+        viewLifecycleOwner.lifecycleScope.launch {
+            when (val res = app.container.labApiRepository.uploadProfilePhoto(bytes, fileName, mimeType)) {
+                is Resource.Success -> {
+                    currentProfile = res.data
+                    saveAvatarLocally(bytes)
+                    if (_binding != null) bindProfile(res.data)
+                    Toast.makeText(ctx, "Foto profil berhasil diperbarui", Toast.LENGTH_SHORT).show()
+                }
+                is Resource.Error -> Toast.makeText(ctx, res.message, Toast.LENGTH_LONG).show()
+                is Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun avatarCacheFile(): java.io.File =
+        java.io.File(requireContext().filesDir, "avatar_cache.jpg")
+
+    private fun saveAvatarLocally(bytes: ByteArray) {
+        runCatching { avatarCacheFile().writeBytes(bytes) }
+    }
+
+    private fun readCachedAvatar(): android.graphics.Bitmap? =
+        runCatching {
+            val file = avatarCacheFile()
+            if (!file.exists()) null
+            else android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+        }.getOrNull()
+
+    private fun loadAvatar(url: String?) {
+        if (_binding == null) return
+        val target = binding.ivAvatar
+        val sizePx = (68 * resources.displayMetrics.density).toInt()
+        val fallbackName = currentProfile?.nama.orEmpty()
+
+        if (url.isNullOrBlank()) {
+            target.setImageDrawable(buildInitialAvatar(fallbackName, sizePx))
+            return
+        }
+
+        val cached = readCachedAvatar()
+        if (cached != null) {
+            val roundedCache = androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, cached)
+            roundedCache.cornerRadius = sizePx * 0.28f
+            target.setImageDrawable(roundedCache)
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    connection.connectTimeout = 10_000
+                    connection.readTimeout = 15_000
+                    val code = connection.responseCode
+                    if (code !in 200..299) {
+                        connection.disconnect()
+                        return@runCatching null
+                    }
+                    val decoded = android.graphics.BitmapFactory.decodeStream(
+                        connection.inputStream, null,
+                        android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
+                    )
+                    connection.disconnect()
+                    decoded
+                }.getOrNull()
+            }
+            if (_binding == null) return@launch
+            if (bitmap == null) {
+                if (readCachedAvatar() == null) {
+                    target.setImageDrawable(buildInitialAvatar(fallbackName, sizePx))
+                }
+                return@launch
+            }
+            saveAvatarLocally(
+                java.io.ByteArrayOutputStream().also { out ->
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, out)
+                }.toByteArray()
+            )
+            val rounded = androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(resources, bitmap)
+            rounded.cornerRadius = sizePx * 0.28f
+            target.setImageDrawable(rounded)
+        }
+    }
+
+    private fun buildInitialAvatar(name: String, sizePx: Int): android.graphics.drawable.Drawable {
+        val initials = name.split(' ')
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercase() }
+            .ifBlank { "?" }
+
+        val bitmap = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.color = Color.parseColor("#DBEAFE")
+        canvas.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, paint)
+        paint.color = Color.parseColor("#2563EB")
+        paint.textSize = sizePx * 0.38f
+        paint.textAlign = android.graphics.Paint.Align.CENTER
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        val metrics = paint.fontMetrics
+        canvas.drawText(initials, sizePx / 2f, sizePx / 2f - (metrics.ascent + metrics.descent) / 2f, paint)
+
+        return android.graphics.drawable.BitmapDrawable(resources, bitmap)
     }
 
     private fun showEditProfileDialog() {
-        val ctx = context ?: return
+        val ctx = requireContext()
         val user = currentProfile
-        val container = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-        val etNama = EditText(ctx).apply {
-            hint = "Nama Lengkap"
-            setText(user?.nama.orEmpty())
-        }
-        val etEmail = EditText(ctx).apply {
-            hint = "Email"
-            inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setText(user?.email.orEmpty())
-        }
-        val etTelepon = EditText(ctx).apply {
-            hint = "No. Telepon"
-            inputType = InputType.TYPE_CLASS_PHONE
-            setText(user?.telepon.orEmpty())
-        }
-        container.addView(etNama)
-        container.addView(etEmail)
-        container.addView(etTelepon)
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val view = layoutInflater.inflate(R.layout.dialog_edit_student_data, null)
+        sheet.setContentView(view)
 
-        AlertDialog.Builder(ctx)
-            .setTitle("Perbarui Data Siswa")
-            .setView(container)
-            .setNegativeButton("Batal", null)
-            .setPositiveButton("Simpan") { _, _ ->
-                val nama = etNama.text.toString().trim()
-                val email = etEmail.text.toString().trim()
-                val telepon = etTelepon.text.toString().trim()
-                if (nama.isEmpty() || email.isEmpty()) {
-                    Toast.makeText(ctx, "Nama dan email wajib diisi", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val app = requireActivity().application as LaboratoryPadApp
-                val repo = app.container.labApiRepository
-                viewLifecycleOwner.lifecycleScope.launch {
-                    when (val res = repo.updateProfile(nama = nama, email = email, telepon = telepon)) {
-                        is Resource.Success -> {
-                            currentProfile = res.data
-                            app.userName = res.data.nama
-                            if (_binding != null) {
-                                bindProfile(res.data)
-                            }
-                            Toast.makeText(ctx, "Profil berhasil diperbarui", Toast.LENGTH_SHORT).show()
-                        }
-                        is Resource.Error -> {
-                            Toast.makeText(ctx, res.message, Toast.LENGTH_LONG).show()
-                        }
-                        is Resource.Loading -> Unit
+        val etName = view.findViewById<EditText>(R.id.et_profile_name)
+        val etEmail = view.findViewById<EditText>(R.id.et_profile_email)
+        val etPhone = view.findViewById<EditText>(R.id.et_profile_phone)
+        val tvError = view.findViewById<TextView>(R.id.tv_error)
+        val tvNisn = view.findViewById<TextView>(R.id.tv_nisn_value)
+        val btnSubmit = view.findViewById<View>(R.id.btn_submit)
+        val tvSubmit = view.findViewById<TextView>(R.id.tv_submit)
+        val progress = view.findViewById<View>(R.id.progress_submit)
+
+        tvNisn.text = user?.nis?.takeIf { it.isNotBlank() } ?: "-"
+        etName.setText(user?.nama.orEmpty())
+        etEmail.setText(user?.email.orEmpty())
+        etPhone.setText(user?.telepon?.takeIf { it.isNotBlank() && it != "-" }.orEmpty())
+
+        fun showError(message: String?) {
+            tvError.text = message.orEmpty()
+            tvError.visibility = if (message.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+
+        view.findViewById<View>(R.id.btn_cancel).setOnClickListener { sheet.dismiss() }
+
+        btnSubmit.setOnClickListener {
+            val nama = etName.text.toString().trim()
+            val email = etEmail.text.toString().trim()
+            val telepon = etPhone.text.toString().trim()
+            val error = when {
+                nama.isEmpty() -> "Nama lengkap wajib diisi"
+                nama.length < 3 -> "Nama minimal 3 karakter"
+                email.isEmpty() -> "Email wajib diisi"
+                !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Format email tidak valid"
+                telepon.isNotEmpty() && !telepon.matches(Regex("^[0-9+\\-\\s]{8,20}$")) -> "Nomor telepon tidak valid"
+                else -> null
+            }
+            showError(error)
+            if (error != null) return@setOnClickListener
+
+            btnSubmit.isEnabled = false
+            tvSubmit.visibility = View.INVISIBLE
+            progress.visibility = View.VISIBLE
+
+            val app = requireActivity().application as LaboratoryPadApp
+            val repo = app.container.labApiRepository
+            viewLifecycleOwner.lifecycleScope.launch {
+                when (val res = repo.updateProfile(nama = nama, email = email, telepon = telepon.takeIf { it.isNotEmpty() })) {
+                    is Resource.Success -> {
+                        currentProfile = res.data
+                        app.userName = res.data.nama
+                        if (_binding != null) bindProfile(res.data)
+                        sheet.dismiss()
+                        Toast.makeText(ctx, "Profil berhasil diperbarui", Toast.LENGTH_SHORT).show()
                     }
+                    is Resource.Error -> {
+                        showError(res.message)
+                        btnSubmit.isEnabled = true
+                        tvSubmit.visibility = View.VISIBLE
+                        progress.visibility = View.GONE
+                    }
+                    is Resource.Loading -> Unit
                 }
             }
-            .show()
+        }
+
+        sheet.show()
     }
 
     private fun updatePreference(
@@ -248,48 +411,127 @@ class ProfilFragment : Fragment() {
 
     private fun showChangePasswordDialog() {
         val context = requireContext()
-        val layout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-        val etCurrent = EditText(context).apply {
-            hint = "Kata sandi saat ini"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val etNew = EditText(context).apply {
-            hint = "Kata sandi baru (min. 6 karakter)"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        val etConfirm = EditText(context).apply {
-            hint = "Konfirmasi kata sandi baru"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
-        layout.addView(etCurrent)
-        layout.addView(etNew)
-        layout.addView(etConfirm)
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(context)
+        val view = layoutInflater.inflate(R.layout.dialog_change_password, null)
+        sheet.setContentView(view)
+        sheet.behavior.isDraggable = true
 
-        AlertDialog.Builder(context)
-            .setTitle("Ubah Kata Sandi")
-            .setView(layout)
-            .setNegativeButton("Batal", null)
-            .setPositiveButton("Simpan") { _, _ ->
-                val current = etCurrent.text.toString()
-                val next = etNew.text.toString()
-                val confirm = etConfirm.text.toString()
-                if (current.isBlank() || next.length < 6 || next != confirm) {
-                    Toast.makeText(context, "Pastikan sandi baru minimal 6 karakter dan cocok", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+        val etCurrent = view.findViewById<EditText>(R.id.et_current_password)
+        val etNew = view.findViewById<EditText>(R.id.et_new_password)
+        val etConfirm = view.findViewById<EditText>(R.id.et_confirm_password)
+        val tvError = view.findViewById<TextView>(R.id.tv_error)
+        val tvStrength = view.findViewById<TextView>(R.id.tv_strength_label)
+        val btnSubmit = view.findViewById<View>(R.id.btn_submit)
+        val tvSubmit = view.findViewById<TextView>(R.id.tv_submit)
+        val progress = view.findViewById<View>(R.id.progress_submit)
+        val strengthBars = listOf(
+            view.findViewById<View>(R.id.bar_strength_1),
+            view.findViewById<View>(R.id.bar_strength_2),
+            view.findViewById<View>(R.id.bar_strength_3)
+        )
+
+        fun field(index: Int) = when (index) {
+            0 -> etCurrent
+            1 -> etNew
+            else -> etConfirm
+        }
+
+        listOf(
+            R.id.btn_toggle_current to 0,
+            R.id.btn_toggle_new to 1,
+            R.id.btn_toggle_confirm to 2
+        ).forEach { (buttonId, index) ->
+            view.findViewById<View>(buttonId).setOnClickListener { button ->
+                val et = field(index)
+                val toVisible = et.transformationMethod is android.text.method.PasswordTransformationMethod
+                if (toVisible) {
+                    et.transformationMethod = null
+                    et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                } else {
+                    et.transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+                    et.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                 }
-                val repo = (requireActivity().application as LaboratoryPadApp).container.labApiRepository
-                viewLifecycleOwner.lifecycleScope.launch {
-                    when (val res = repo.changePassword(current, next, confirm)) {
-                        is Resource.Success -> Toast.makeText(context, res.data, Toast.LENGTH_SHORT).show()
-                        is Resource.Error -> Toast.makeText(context, res.message, Toast.LENGTH_LONG).show()
-                        is Resource.Loading -> Unit
+                et.setTypeface(et.typeface)
+                et.setSelection(et.text.length)
+                val icon = button as android.widget.ImageView
+                icon.setImageResource(if (toVisible) R.drawable.ic_eye_off else R.drawable.ic_eye_blue)
+                icon.contentDescription = if (toVisible) "Sembunyikan kata sandi" else "Tampilkan kata sandi"
+            }
+        }
+
+        fun showError(message: String?) {
+            tvError.text = message.orEmpty()
+            tvError.visibility = if (message.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+
+        etNew.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val password = s?.toString().orEmpty()
+                val score = when {
+                    password.length < 6 -> 0
+                    password.length >= 10 && password.any { !it.isLetterOrDigit() } -> 3
+                    password.length >= 8 -> 3
+                    password.length >= 6 && password.any { it.isDigit() } -> 2
+                    else -> 1
+                }
+                val colors = listOf("#DC2626", "#D97706", "#2563EB", "#059669")
+                strengthBars.forEachIndexed { index, bar ->
+                    bar.setBackgroundColor(
+                        if (index < score) Color.parseColor(colors[score]) else Color.parseColor("#E2E8F0")
+                    )
+                }
+                tvStrength.text = when (score) {
+                    0 -> "Minimal 6 karakter"
+                    1 -> "Lemah — tambahkan angka atau simbol"
+                    2 -> "Cukup kuat"
+                    else -> "Kuat"
+                }
+                tvStrength.setTextColor(Color.parseColor(colors[score]))
+            }
+        })
+
+        view.findViewById<View>(R.id.btn_cancel).setOnClickListener { sheet.dismiss() }
+
+        btnSubmit.setOnClickListener {
+            val current = etCurrent.text.toString()
+            val next = etNew.text.toString()
+            val confirm = etConfirm.text.toString()
+            showError(
+                when {
+                    current.isBlank() -> "Kata sandi saat ini wajib diisi"
+                    next.length < 6 -> "Kata sandi baru minimal 6 karakter"
+                    next == current -> "Kata sandi baru harus berbeda dari yang lama"
+                    next != confirm -> "Konfirmasi kata sandi tidak cocok"
+                    else -> null
+                }
+            )
+            if (tvError.visibility == View.VISIBLE) return@setOnClickListener
+
+            btnSubmit.isEnabled = false
+            tvSubmit.visibility = View.INVISIBLE
+            progress.visibility = View.VISIBLE
+
+            val repo = (requireActivity().application as LaboratoryPadApp).container.labApiRepository
+            viewLifecycleOwner.lifecycleScope.launch {
+                when (val res = repo.changePassword(current, next, confirm)) {
+                    is Resource.Success -> {
+                        sheet.dismiss()
+                        Toast.makeText(context, res.data, Toast.LENGTH_SHORT).show()
                     }
+                    is Resource.Error -> {
+                        showError(res.message)
+                        btnSubmit.isEnabled = true
+                        tvSubmit.visibility = View.VISIBLE
+                        progress.visibility = View.GONE
+                    }
+                    is Resource.Loading -> Unit
                 }
             }
-            .show()
+        }
+
+        sheet.show()
     }
 
     private fun performLogout() {
