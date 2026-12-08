@@ -168,16 +168,6 @@ data class ReturnItemInput(
     val catatanKembali: String? = null
 )
 
-data class StudentDto(
-    val id: Long,
-    val nis: String,
-    val name: String,
-    val className: String,
-    val email: String?,
-    val telepon: String?,
-    val registeredAt: Long
-)
-
 object ApiJsonParser {
     fun parseUserProfile(obj: JSONObject): UserProfile {
         val roleFromList = obj.optJSONArray("roles_list")?.optString(0)?.takeIf { it.isNotBlank() }
@@ -397,16 +387,6 @@ object ApiJsonParser {
             createdAt = obj.optNullableString("created_at")
         )
     }
-
-    fun parseStudent(obj: JSONObject): StudentDto = StudentDto(
-        id = obj.optLong("id"),
-        nis = obj.optString("nis"),
-        name = obj.optString("name"),
-        className = obj.optString("class_name"),
-        email = obj.optNullableString("email"),
-        telepon = obj.optNullableString("telepon"),
-        registeredAt = obj.optLong("registered_at", System.currentTimeMillis())
-    )
 
     private fun JSONObject.optNullableString(key: String): String? =
         if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() && it != "null" }

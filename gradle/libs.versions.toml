@@ -12,7 +12,6 @@ recyclerview = "1.4.0"
 lifecycle = "2.9.4"
 coroutines = "1.10.2"
 hilt = "2.57.1"
-room = "2.7.2"
 zxingEmbedded = "4.3.0"
 
 [libraries]
@@ -31,13 +30,9 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
-androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
-androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
-androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 zxing-android-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version = "2.3.21" }
-ksp = { id = "com.google.devtools.ksp", version = "2.3.2" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }

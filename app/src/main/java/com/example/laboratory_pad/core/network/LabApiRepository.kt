@@ -650,47 +650,6 @@ class LabApiRepository(
         }
     }
 
-    suspend fun getStudents(): Resource<List<StudentDto>> = withContext(dispatchers.io) {
-        when (val res = apiClient.get("students")) {
-            is Resource.Success -> {
-                val arr = res.data.optJSONArray("data")
-                val list = if (arr != null) {
-                    List(arr.length()) { index -> ApiJsonParser.parseStudent(arr.getJSONObject(index)) }
-                } else {
-                    emptyList()
-                }
-                Resource.Success(list)
-            }
-            is Resource.Error -> res
-            is Resource.Loading -> Resource.Loading
-        }
-    }
-
-    suspend fun createStudent(nis: String, name: String, className: String): Resource<StudentDto> =
-        withContext(dispatchers.io) {
-            val body = JSONObject()
-                .put("nis", nis)
-                .put("name", name)
-                .put("class_name", className)
-            when (val res = apiClient.post("students", body)) {
-                is Resource.Success -> {
-                    val obj = res.data.optJSONObject("data")
-                        ?: return@withContext Resource.Error("Respons siswa tidak valid")
-                    Resource.Success(ApiJsonParser.parseStudent(obj))
-                }
-                is Resource.Error -> res
-                is Resource.Loading -> Resource.Loading
-            }
-        }
-
-    suspend fun deleteStudent(id: Long): Resource<Unit> = withContext(dispatchers.io) {
-        when (val res = apiClient.delete("students/$id")) {
-            is Resource.Success -> Resource.Success(Unit)
-            is Resource.Error -> res
-            is Resource.Loading -> Resource.Loading
-        }
-    }
-
     private fun extractDashboardStats(root: JSONObject): JSONObject =
         root.optJSONObject("stats")
             ?: root.optJSONObject("data")?.optJSONObject("stats")
