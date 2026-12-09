@@ -51,6 +51,9 @@ class AjukanPengembalianActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Menginisialisasi tampilan awal halaman pengajuan pengembalian, termasuk penghitung karakter catatan.
+     */
     private fun setupViews() {
         binding.tvCharCountCatatan.text = "${binding.etCatatan.text?.length ?: 0}/200"
     }
@@ -122,6 +125,10 @@ class AjukanPengembalianActivity : AppCompatActivity() {
         syncCheckboxes()
     }
 
+    /**
+     * Mengatur listener pada tombol kembali/batal, pilih semua barang, penghitung karakter catatan,
+     * serta tombol konfirmasi pengiriman pengembalian.
+     */
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
         binding.btnBatal.setOnClickListener { finish() }
@@ -197,6 +204,9 @@ class AjukanPengembalianActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Mengatur tombol pilihan kondisi barang (Baik, Rusak Ringan, Rusak Berat) beserta tampilan status aktifnya.
+     */
     private fun setupConditionButtons(
         baikBtn: LinearLayout,
         rusakRinganBtn: LinearLayout,

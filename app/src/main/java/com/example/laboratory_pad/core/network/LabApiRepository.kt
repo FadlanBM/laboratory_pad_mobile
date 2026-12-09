@@ -8,6 +8,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 
+/**
+ * Repository utama yang mengelola seluruh komunikasi data ke API laboratorium serta fallback keranjang lokal.
+ */
 class LabApiRepository(
     private val apiClient: ApiClient,
     private val dispatchers: DispatcherProvider,
@@ -19,6 +22,9 @@ class LabApiRepository(
         const val TAG = "LabApiRepository"
     }
 
+    /**
+     * Melakukan autentikasi pengguna menggunakan NISN dan kata sandi, lalu mengembalikan profil serta token akses.
+     */
     suspend fun login(nisn: String, password: String): Resource<Pair<UserProfile, String>> =
         withContext(dispatchers.io) {
             Log.d(TAG, "login() started for nisn=$nisn")
@@ -59,6 +65,9 @@ class LabApiRepository(
             }
         }
 
+    /**
+     * Mengakhiri sesi pengguna pada server (logout).
+     */
     suspend fun logout(): Resource<Unit> = withContext(dispatchers.io) {
         when (val res = apiClient.post("logout")) {
             is Resource.Success -> Resource.Success(Unit)
@@ -67,6 +76,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil profil pengguna yang sedang login beserta statistik peminjaman dari dashboard.
+     */
     suspend fun getMe(): Resource<MeResponse> = withContext(dispatchers.io) {
         val userRes = when (val primary = apiClient.get("user")) {
             is Resource.Success -> primary
@@ -100,6 +112,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Memperbarui preferensi atau data profil pengguna pada server.
+     */
     suspend fun updateProfile(
         notifikasiAktif: Boolean? = null,
         pengingatAktif: Boolean? = null,
@@ -134,6 +149,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengunggah foto profil baru ke server menggunakan multipart upload.
+     */
     suspend fun uploadProfilePhoto(bytes: ByteArray, fileName: String, mimeType: String): Resource<UserProfile> =
         withContext(dispatchers.io) {
             when (val res = apiClient.postMultipart("profile/foto", "foto", fileName, mimeType, bytes)) {
@@ -147,6 +165,9 @@ class LabApiRepository(
             }
         }
 
+    /**
+     * Mengubah kata sandi akun pengguna yang sedang login.
+     */
     suspend fun changePassword(
         currentPassword: String,
         newPassword: String,
@@ -163,6 +184,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil ringkasan statistik beranda dan daftar peminjaman aktif pengguna.
+     */
     suspend fun getBeranda(): Resource<BerandaData> = withContext(dispatchers.io) {
         when (val res = apiClient.get("dashboard")) {
             is Resource.Success -> {
@@ -211,6 +235,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar barang laboratorium tanpa paginasi berdasarkan filter opsional.
+     */
     suspend fun getLabItems(
         kategori: String? = null,
         search: String? = null
@@ -234,6 +261,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar barang laboratorium secara berhalaman (paginated) beserta metadata paginasi.
+     */
     suspend fun getLabItemsPage(
         page: Int = 1,
         perPage: Int = 15,
@@ -263,6 +293,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar opsi kategori barang laboratorium dari server.
+     */
     suspend fun getKategoriList(): Resource<List<MasterOptionDto>> = withContext(dispatchers.io) {
         when (val res = apiClient.get("kategori-barang")) {
             is Resource.Success -> {
@@ -287,6 +320,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil detail lengkap satu barang laboratorium berdasarkan [id].
+     */
     suspend fun getLabItem(id: Long): Resource<LabItemDto> = withContext(dispatchers.io) {
         val res = when (val qrRes = apiClient.get("barang/qr?code=$id")) {
             is Resource.Success -> qrRes
@@ -303,6 +339,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mencari barang laboratorium berdasarkan kode alat atau barcode.
+     */
     suspend fun findLabItemByCode(code: String): Resource<LabItemDto> = withContext(dispatchers.io) {
         val cleanCode = code.trim()
         if (cleanCode.isBlank()) {
@@ -346,6 +385,9 @@ class LabApiRepository(
         Resource.Error("Barang dengan kode \"$cleanCode\" tidak ditemukan")
     }
 
+    /**
+     * Mengubah status bookmark/favorit pada barang laboratorium tertentu.
+     */
     suspend fun toggleBookmark(id: Long): Resource<Pair<Boolean, String>> = withContext(dispatchers.io) {
         when (val res = apiClient.post("barang/$id/bookmark")) {
             is Resource.Success -> {
@@ -358,6 +400,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mendaftarkan pengguna ke daftar tunggu (waitlist) untuk barang yang stoknya sedang habis.
+     */
     suspend fun joinWaitlist(id: Long): Resource<String> = withContext(dispatchers.io) {
         when (val res = apiClient.post("barang/$id/antre")) {
             is Resource.Success -> Resource.Success(res.data.optString("message", "Masuk antrean"))
@@ -366,6 +411,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil isi keranjang peminjaman dari penyimpanan lokal atau endpoint keranjang server.
+     */
     suspend fun getCart(): Resource<CartData> = withContext(dispatchers.io) {
         when (val res = apiClient.get("keranjang")) {
             is Resource.Success -> {
@@ -378,6 +426,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Menambahkan barang beserta jumlahnya ke keranjang peminjaman.
+     */
     suspend fun addToCart(
         labItemId: Long,
         jumlah: Int = 1,
@@ -393,6 +444,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Memperbarui jumlah item tertentu di dalam keranjang peminjaman.
+     */
     suspend fun updateCartItem(cartItemId: Long, jumlah: Int): Resource<CartItemDto> = withContext(dispatchers.io) {
         val body = JSONObject().put("jumlah", jumlah)
         when (val res = apiClient.put("keranjang/$cartItemId", body)) {
@@ -405,6 +459,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Menghapus satu item dari keranjang peminjaman.
+     */
     suspend fun removeCartItem(cartItemId: Long): Resource<Unit> = withContext(dispatchers.io) {
         when (val res = apiClient.delete("keranjang/$cartItemId")) {
             is Resource.Success -> Resource.Success(Unit)
@@ -413,6 +470,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengosongkan seluruh item di dalam keranjang peminjaman.
+     */
     suspend fun clearCart(): Resource<Unit> = withContext(dispatchers.io) {
         when (val res = apiClient.delete("keranjang")) {
             is Resource.Success -> Resource.Success(Unit)
@@ -421,6 +481,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar opsi laboratorium dari server.
+     */
     suspend fun getLaboratoriumList(): Resource<List<MasterOptionDto>> = withContext(dispatchers.io) {
         when (val res = apiClient.get("laboratorium")) {
             is Resource.Success -> {
@@ -449,6 +512,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar riwayat peminjaman berdasarkan filter status dan kata kunci pencarian.
+     */
     suspend fun getLoans(status: String? = null, search: String? = null): Resource<List<LabLoanDto>> =
         withContext(dispatchers.io) {
             val params = buildList {
@@ -470,6 +536,9 @@ class LabApiRepository(
             }
         }
 
+    /**
+     * Mengambil detail lengkap satu transaksi peminjaman berdasarkan [id].
+     */
     suspend fun getLoanDetail(id: Long): Resource<LabLoanDto> = withContext(dispatchers.io) {
         when (val res = apiClient.get("peminjaman/$id")) {
             is Resource.Success -> {
@@ -482,6 +551,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar opsi guru pengampu/pembimbing untuk form peminjaman.
+     */
     suspend fun getGuruOptions(search: String? = null): Resource<List<GuruOptionDto>> = withContext(dispatchers.io) {
         val query = if (!search.isNullOrBlank()) "?search=${encode(search)}" else ""
         val res = when (val primary = apiClient.get("siswa/guru$query")) {
@@ -511,6 +583,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengirimkan pengajuan peminjaman baru ke server menggunakan item yang ada di keranjang.
+     */
     suspend fun createLoan(
         mataKuliah: String,
         tanggalPinjam: String,
@@ -574,6 +649,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Menyetujui pengajuan peminjaman tertentu (khusus peran admin/laboran).
+     */
     suspend fun approveLoan(id: Long, catatanAdmin: String? = null): Resource<LabLoanDto> =
         withContext(dispatchers.io) {
             val body = JSONObject().apply {
@@ -590,6 +668,9 @@ class LabApiRepository(
             }
         }
 
+    /**
+     * Menolak pengajuan peminjaman tertentu beserta alasan penolakannya.
+     */
     suspend fun rejectLoan(id: Long, catatanAdmin: String? = null): Resource<LabLoanDto> =
         withContext(dispatchers.io) {
             val body = JSONObject().apply {
@@ -606,6 +687,9 @@ class LabApiRepository(
             }
         }
 
+    /**
+     * Mengirimkan pengajuan pengembalian alat beserta kondisi masing-masing item ke server.
+     */
     suspend fun submitReturn(
         loanId: Long,
         catatan: String?,
@@ -623,6 +707,9 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengambil daftar notifikasi pengguna beserta jumlah notifikasi yang belum dibaca.
+     */
     suspend fun getNotifications(): Resource<Pair<List<NotificationDto>, Int>> =
         withContext(dispatchers.io) {
             when (val res = apiClient.get("notifikasi")) {
@@ -642,6 +729,9 @@ class LabApiRepository(
             }
         }
 
+    /**
+     * Menandai seluruh notifikasi pengguna sebagai sudah dibaca.
+     */
     suspend fun markAllNotificationsRead(): Resource<Unit> = withContext(dispatchers.io) {
         when (val res = apiClient.post("notifikasi/baca-semua")) {
             is Resource.Success -> Resource.Success(Unit)
@@ -650,11 +740,17 @@ class LabApiRepository(
         }
     }
 
+    /**
+     * Mengekstrak objek statistik dashboard dari struktur respons JSON yang bervariasi.
+     */
     private fun extractDashboardStats(root: JSONObject): JSONObject =
         root.optJSONObject("stats")
             ?: root.optJSONObject("data")?.optJSONObject("stats")
             ?: root.optJSONObject("data")
             ?: root
 
+    /**
+     * Melakukan URL-encoding UTF-8 pada nilai parameter query.
+     */
     private fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")
 }

@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.laboratory_pad.core.network.LabItemDto
+import com.example.laboratory_pad.core.ui.RemoteImageLoader
 import com.example.laboratory_pad.databinding.ItemCatalogBarangBinding
 
 class LabItemAdapter(
@@ -32,6 +33,7 @@ class LabItemAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: LabItemDto) {
+            RemoteImageLoader.load(binding.ivBarangImage, item.gambarUrl, R.drawable.ic_flask_round)
             binding.tvKategori.text = item.kategori.uppercase()
             binding.tvNama.text = item.nama
             binding.tvLab.text = item.laboratorium

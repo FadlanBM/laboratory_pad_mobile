@@ -33,6 +33,10 @@ class ProfilActivity : AppCompatActivity() {
         setupActions()
     }
 
+    /**
+     * Mengatur seluruh aksi klik pada halaman profil, termasuk pengaturan, statistik peminjaman,
+     * menu akun, toggle notifikasi/pengingat/tema, pusat bantuan, serta tombol keluar akun.
+     */
     private fun setupActions() {
         binding.btnSettings.setOnClickListener {
             Toast.makeText(this, "Pengaturan sistem lab", Toast.LENGTH_SHORT).show()
@@ -120,6 +124,9 @@ class ProfilActivity : AppCompatActivity() {
         knob.layoutParams = params
     }
 
+    /**
+     * Mengatur listener navigasi bawah untuk berpindah antar tab utama aplikasi.
+     */
     private fun setupBottomNavigation() {
         binding.navHome.setOnClickListener { goToTab(MainActivity.TAB_BERANDA) }
         binding.navBarang.setOnClickListener { goToTab(MainActivity.TAB_BARANG) }

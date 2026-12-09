@@ -32,6 +32,9 @@ class RiwayatActivity : AppCompatActivity() {
         setupBottomNavigation()
     }
 
+    /**
+     * Mengatur filter chip status riwayat (Semua, Aktif, Menunggu, Selesai) serta aksi klik pada kartu riwayat.
+     */
     private fun setupViews() {
         val chips = listOf(
             binding.chipSemua,
@@ -101,6 +104,9 @@ class RiwayatActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Mengatur listener navigasi bawah untuk berpindah antar tab utama aplikasi.
+     */
     private fun setupBottomNavigation() {
         binding.navHome.setOnClickListener { goToTab(MainActivity.TAB_BERANDA) }
         binding.navBarang.setOnClickListener { goToTab(MainActivity.TAB_BARANG) }

@@ -448,6 +448,9 @@ class DetailPeminjamanActivity : AppCompatActivity() {
         }.getOrDefault("-")
     }
 
+    /**
+     * Mengatur aksi klik pada halaman detail peminjaman, yaitu tombol kembali dan tombol ajukan pengembalian.
+     */
     private fun setupActions() {
         binding.btnBack.setOnClickListener { finish() }
 

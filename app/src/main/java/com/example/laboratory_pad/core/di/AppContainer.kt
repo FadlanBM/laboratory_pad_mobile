@@ -7,6 +7,9 @@ import com.example.laboratory_pad.core.network.ApiClient
 import com.example.laboratory_pad.core.network.LabApiRepository
 import com.example.laboratory_pad.core.network.LocalCartStore
 
+/**
+ * Kontainer dependensi utama aplikasi untuk menyediakan dispatcher, client API, penyimpanan keranjang lokal, dan repository.
+ */
 interface AppContainer {
     val dispatchers: DispatcherProvider
     val apiClient: ApiClient
@@ -14,6 +17,9 @@ interface AppContainer {
     val labApiRepository: LabApiRepository
 }
 
+/**
+ * Implementasi default [AppContainer] yang menginisialisasi dependensi aplikasi secara lazy.
+ */
 class DefaultAppContainer(
     private val context: Context,
     private val tokenProvider: () -> String? = { null },

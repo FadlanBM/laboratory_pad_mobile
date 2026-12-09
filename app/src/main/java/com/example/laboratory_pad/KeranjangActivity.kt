@@ -28,6 +28,10 @@ class KeranjangActivity : AppCompatActivity() {
         setupActions()
     }
 
+    /**
+     * Mengatur aksi klik pada halaman keranjang, meliputi tombol katalog, kartu kategori,
+     * badge jumlah item menuju form peminjaman, serta navigasi bawah.
+     */
     private fun setupActions() {
         binding.btnKatalog.setOnClickListener {
             val intent = Intent(this, BarangActivity::class.java)

@@ -205,6 +205,10 @@ class PengajuanTerkirimActivity : AppCompatActivity() {
         }.getOrDefault("-")
     }
 
+    /**
+     * Mengatur aksi klik pada halaman konfirmasi pengajuan terkirim, meliputi salin nomor referensi,
+     * kembali ke beranda, dan lihat detail peminjaman.
+     */
     private fun setupActions() {
         binding.btnSalin.setOnClickListener {
             val refNumber = binding.tvNomorReferensi.text.toString()

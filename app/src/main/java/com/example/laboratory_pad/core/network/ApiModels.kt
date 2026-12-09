@@ -168,7 +168,13 @@ data class ReturnItemInput(
     val catatanKembali: String? = null
 )
 
+/**
+ * Utilitas untuk mengonversi respons JSON dari API menjadi objek DTO aplikasi dan sebaliknya.
+ */
 object ApiJsonParser {
+    /**
+     * Mem-parsing objek JSON menjadi [UserProfile].
+     */
     fun parseUserProfile(obj: JSONObject): UserProfile {
         val roleFromList = obj.optJSONArray("roles_list")?.optString(0)?.takeIf { it.isNotBlank() }
         val roleFromRoles = obj.optJSONArray("roles")?.optJSONObject(0)?.optString("name")?.takeIf { it.isNotBlank() }
@@ -193,14 +199,29 @@ object ApiJsonParser {
             pengingatAktif = obj.optBoolean("pengingat_aktif", true),
             tema = obj.optString("tema", "terang"),
             jenisKelamin = obj.optNullableString("jenis_kelamin"),
-            fotoUrl = obj.optNullableString("foto_url")
-                ?: obj.optNullableString("foto")?.let { path ->
-                    if (path.startsWith("http")) path
-                    else BuildConfig.API_BASE_URL.removeSuffix("api/") + "storage/" + path
-                }
+            fotoUrl = resolveImageUrl(obj.optNullableString("image_url"))
+                ?: resolveImageUrl(obj.optNullableString("foto_url"))
+                ?: resolveImageUrl(obj.optNullableString("foto"))
         )
     }
 
+    /**
+     * Mengubah `foto_url` dari API menjadi URL absolut siap pakai (lihat ANDROID_API_DOCS §1.1).
+     * URL absolut dipakai apa adanya; path `/...` digabung ke origin server (tanpa segmen `api/`).
+     */
+    private fun resolveImageUrl(raw: String?): String? {
+        val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val origin = BuildConfig.API_BASE_URL.removeSuffix("api/")
+        return when {
+            value.startsWith("http://") || value.startsWith("https://") -> value
+            value.startsWith("/") -> origin.removeSuffix("/") + value
+            else -> origin + "storage/" + value
+        }
+    }
+
+    /**
+     * Mem-parsing objek JSON menjadi [LabItemDto] beserta spesifikasi dan status stoknya.
+     */
     fun parseLabItem(obj: JSONObject): LabItemDto {
         val specMap = linkedMapOf<String, String>()
         val specObj = obj.optJSONObject("spesifikasi")
@@ -238,7 +259,8 @@ object ApiJsonParser {
             satuan = obj.optDisplayText("satuan", "Unit"),
             kondisi = obj.optDisplayText("kondisi", "Baik"),
             status = obj.optDisplayText("status", "aktif"),
-            gambarUrl = obj.optNullableString("foto") ?: obj.optNullableString("gambar_url"),
+            gambarUrl = resolveImageUrl(obj.optNullableString("foto_url"))
+                ?: resolveImageUrl(obj.optNullableString("gambar_url")),
             isBookmarked = obj.optBoolean("is_bookmarked", false),
             inWaitlist = obj.optBoolean("in_waitlist", false),
             jenis = obj.optDisplayText("jenis", "alat"),
@@ -247,6 +269,9 @@ object ApiJsonParser {
         )
     }
 
+    /**
+     * Mengonversi objek [LabItemDto] kembali menjadi [JSONObject] untuk penyimpanan lokal.
+     */
     fun labItemToJson(item: LabItemDto): JSONObject = JSONObject().apply {
         put("id", item.id)
         put("laboratorium_id", item.laboratoriumId)
@@ -268,11 +293,17 @@ object ApiJsonParser {
         item.barcode?.let { put("barcode", it) }
     }
 
+    /**
+     * Mem-parsing [JSONArray] menjadi daftar [LabItemDto].
+     */
     fun parseLabItemList(arr: JSONArray?): List<LabItemDto> {
         if (arr == null) return emptyList()
         return List(arr.length()) { index -> parseLabItem(arr.getJSONObject(index)) }
     }
 
+    /**
+     * Mem-parsing metadata paginasi respons API menjadi [PaginationMeta].
+     */
     fun parsePaginationMeta(obj: JSONObject?): PaginationMeta? {
         if (obj == null) return null
         val current = obj.optInt("current_page", 1)
@@ -286,6 +317,9 @@ object ApiJsonParser {
         )
     }
 
+    /**
+     * Mem-parsing objek JSON menjadi [CartItemDto].
+     */
     fun parseCartItem(obj: JSONObject): CartItemDto = CartItemDto(
         id = obj.optLong("id"),
         labItemId = if (obj.has("barang_id")) obj.optLong("barang_id") else obj.optLong("lab_item_id"),
@@ -293,6 +327,9 @@ object ApiJsonParser {
         labItem = (obj.optJSONObject("barang") ?: obj.optJSONObject("lab_item"))?.let { parseLabItem(it) }
     )
 
+    /**
+     * Mem-parsing objek JSON keranjang menjadi [CartData].
+     */
     fun parseCartData(data: JSONObject): CartData {
         val arr = data.optJSONArray("items")
         val items = if (arr != null) {
@@ -307,6 +344,9 @@ object ApiJsonParser {
         )
     }
 
+    /**
+     * Mem-parsing objek JSON detail item peminjaman menjadi [LabLoanItemDto].
+     */
     fun parseLoanItem(obj: JSONObject): LabLoanItemDto = LabLoanItemDto(
         id = obj.optLong("id"),
         labLoanId = if (obj.has("peminjaman_id")) obj.optLong("peminjaman_id") else obj.optLong("lab_loan_id"),
@@ -318,6 +358,9 @@ object ApiJsonParser {
         labItem = (obj.optJSONObject("barang") ?: obj.optJSONObject("lab_item"))?.let { parseLabItem(it) }
     )
 
+    /**
+     * Mem-parsing objek JSON peminjaman menjadi [LabLoanDto].
+     */
     fun parseLoan(obj: JSONObject): LabLoanDto {
         val itemsArr = obj.optJSONArray("detail_peminjaman") ?: obj.optJSONArray("items")
         val items = if (itemsArr != null) {
@@ -365,11 +408,17 @@ object ApiJsonParser {
         )
     }
 
+    /**
+     * Mem-parsing [JSONArray] menjadi daftar [LabLoanDto].
+     */
     fun parseLoanList(arr: JSONArray?): List<LabLoanDto> {
         if (arr == null) return emptyList()
         return List(arr.length()) { index -> parseLoan(arr.getJSONObject(index)) }
     }
 
+    /**
+     * Mem-parsing objek JSON notifikasi menjadi [NotificationDto].
+     */
     fun parseNotification(obj: JSONObject): NotificationDto {
         val dataObj = obj.optJSONObject("data")
         val title = dataObj?.optString("title")?.takeIf { it.isNotBlank() }

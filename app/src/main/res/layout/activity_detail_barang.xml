@@ -32,10 +32,11 @@
 
                 <ImageView
                     android:id="@+id/iv_detail_image"
-                    android:layout_width="160dp"
-                    android:layout_height="160dp"
+                    android:layout_width="200dp"
+                    android:layout_height="200dp"
                     android:layout_gravity="center"
-                    android:alpha="0.85"
+                    android:contentDescription="Foto barang"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ic_microscope" />
 
                 <!-- Top Action Bar -->

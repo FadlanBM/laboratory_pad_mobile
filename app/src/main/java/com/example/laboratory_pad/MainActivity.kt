@@ -56,6 +56,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Mengatur listener pada menu navigasi bawah untuk berpindah antar tab utama.
+     */
     private fun setupBottomNavigationListeners() {
         binding.bottomNavigation.navHome.setOnClickListener { switchTab(TAB_BERANDA) }
         binding.bottomNavigation.navBarang.setOnClickListener { switchTab(TAB_BARANG) }

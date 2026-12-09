@@ -33,6 +33,9 @@ class LoginActivity : AppCompatActivity() {
         setupActions()
     }
 
+    /**
+     * Mengatur aksi tombol masuk, termasuk validasi input NISN dan kata sandi serta proses autentikasi ke server.
+     */
     private fun setupActions() {
         binding.btnLogin.setOnClickListener {
             val nisn = binding.etAccount.text?.toString().orEmpty().trim()
@@ -66,10 +69,6 @@ class LoginActivity : AppCompatActivity() {
                     is Resource.Loading -> Unit
                 }
             }
-        }
-
-        binding.tvForgotPassword.setOnClickListener {
-            Toast.makeText(this, "Silakan hubungi admin laboratorium untuk reset password.", Toast.LENGTH_LONG).show()
         }
     }
 }

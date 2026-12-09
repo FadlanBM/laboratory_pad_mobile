@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.laboratory_pad.core.common.Resource
 import com.example.laboratory_pad.core.network.LabItemDto
+import com.example.laboratory_pad.core.ui.RemoteImageLoader
 import com.example.laboratory_pad.databinding.ActivityDetailBarangBinding
 import kotlinx.coroutines.launch
 
@@ -68,6 +69,7 @@ class DetailBarangActivity : AppCompatActivity() {
 
     private fun bindItem(item: LabItemDto) {
         currentItem = item
+        RemoteImageLoader.load(binding.ivDetailImage, item.gambarUrl, R.drawable.ic_microscope)
         binding.tvDetailTitle.text = item.nama
         binding.tvSkuCode.text = item.kodeAlat
         binding.tvCategoryBadge.text = item.kategori.uppercase().ifBlank { "BARANG LAB" }
@@ -174,6 +176,10 @@ class DetailBarangActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Mengatur aksi klik pada halaman detail barang, seperti tombol kembali, salin kode SKU,
+     * baca selengkapnya, pengatur jumlah pinjam, serta tombol tambah ke keranjang.
+     */
     private fun setupActions() {
         binding.btnBack.setOnClickListener { finish() }
 

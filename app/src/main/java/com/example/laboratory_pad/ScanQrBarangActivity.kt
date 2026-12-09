@@ -66,6 +66,10 @@ class ScanQrBarangActivity : AppCompatActivity() {
         checkCameraPermission()
     }
 
+    /**
+     * Mengatur aksi pada halaman pemindaian QR barang, meliputi tombol kembali, kontrol lampu flash,
+     * serta pencarian kode barang secara manual.
+     */
     private fun setupActions() {
         binding.btnBack.setOnClickListener { finish() }
 

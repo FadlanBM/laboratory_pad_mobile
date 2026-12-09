@@ -147,7 +147,7 @@
                     android:orientation="vertical" />
             </LinearLayout>
 
-            <!-- Field: Mata Kuliah / Kategori Kegiatan -->
+            <!-- Field: Mata Pelajaran / Kategori Kegiatan -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -164,7 +164,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Mata Kuliah / Kategori Kegiatan"
+                        android:text="Mata Pelajaran / Kategori Kegiatan"
                         android:textColor="#0F172A"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -200,7 +200,7 @@
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:background="@null"
-                        android:hint="Masukkan Mata Kuliah / Kegiatan"
+                        android:hint="Masukkan Mata Pelajaran / Kegiatan"
                         android:imeOptions="actionNext"
                         android:inputType="text"
                         android:maxLength="100"

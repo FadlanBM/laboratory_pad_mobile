@@ -31,6 +31,10 @@ class BarangActivity : AppCompatActivity() {
         setupViews()
     }
 
+    /**
+     * Mengatur listener pada filter chip kategori, kartu barang, tombol pinjam/antre,
+     * tombol keranjang di header, serta navigasi bawah.
+     */
     private fun setupViews() {
         binding.navHome.setOnClickListener {
             goToTab(MainActivity.TAB_BERANDA)

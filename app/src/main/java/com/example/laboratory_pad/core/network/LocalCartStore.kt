@@ -4,12 +4,18 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
+/**
+ * Penyimpanan lokal berbasis [SharedPreferences] untuk mengelola daftar barang di keranjang peminjaman per pengguna.
+ */
 class LocalCartStore(
     context: Context,
     private val tokenProvider: () -> String?
 ) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /**
+     * Mengambil seluruh data keranjang beserta total jenis dan total unit barang.
+     */
     @Synchronized
     fun getCart(): CartData {
         val items = readItems()
@@ -20,6 +26,9 @@ class LocalCartStore(
         )
     }
 
+    /**
+     * Menambahkan barang ke keranjang atau memperbarui jumlahnya dengan batas stok tersedia.
+     */
     @Synchronized
     fun addToCart(item: LabItemDto, jumlah: Int = 1): String {
         val list = readItems().toMutableList()
@@ -44,6 +53,9 @@ class LocalCartStore(
         return "${item.nama} ditambahkan ke keranjang"
     }
 
+    /**
+     * Memperbarui jumlah barang di keranjang, atau menghapusnya jika [jumlah] bernilai 0 atau kurang.
+     */
     @Synchronized
     fun updateCartItem(cartItemId: Long, jumlah: Int): CartItemDto? {
         val list = readItems().toMutableList()
@@ -62,17 +74,26 @@ class LocalCartStore(
         return updated
     }
 
+    /**
+     * Menghapus satu item dari keranjang berdasarkan [cartItemId].
+     */
     @Synchronized
     fun removeCartItem(cartItemId: Long) {
         val list = readItems().filterNot { it.id == cartItemId || it.labItemId == cartItemId }
         saveItems(list)
     }
 
+    /**
+     * Mengosongkan seluruh isi keranjang untuk pengguna yang sedang aktif.
+     */
     @Synchronized
     fun clearCart() {
         prefs.edit().remove(storageKey()).apply()
     }
 
+    /**
+     * Membaca dan mem-parsing daftar item keranjang dari [SharedPreferences].
+     */
     private fun readItems(): List<CartItemDto> {
         val raw = prefs.getString(storageKey(), null) ?: return emptyList()
         val arr = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
@@ -91,6 +112,9 @@ class LocalCartStore(
         }
     }
 
+    /**
+     * Menyimpan daftar item keranjang dalam format JSON ke [SharedPreferences].
+     */
     private fun saveItems(items: List<CartItemDto>) {
         val arr = JSONArray()
         items.forEach { item ->
@@ -104,6 +128,9 @@ class LocalCartStore(
         prefs.edit().putString(storageKey(), arr.toString()).apply()
     }
 
+    /**
+     * Menghasilkan kunci penyimpanan unik berdasarkan token pengguna agar keranjang tidak tercampur.
+     */
     private fun storageKey(): String {
         val token = tokenProvider()?.trim().orEmpty()
         return if (token.isEmpty()) "cart_guest" else "cart_${token.hashCode()}"

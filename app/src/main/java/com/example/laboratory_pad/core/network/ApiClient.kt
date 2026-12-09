@@ -8,6 +8,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/**
+ * Klien HTTP berbasis [HttpURLConnection] untuk berkomunikasi dengan API backend menggunakan token autentikasi.
+ */
 class ApiClient(
     private val baseUrl: String = BuildConfig.API_BASE_URL,
     private val tokenProvider: () -> String?
@@ -17,14 +20,29 @@ class ApiClient(
         const val TAG = "ApiClient"
     }
 
+    /**
+     * Mengirim permintaan HTTP GET ke [path] relatif terhadap base URL.
+     */
     fun get(path: String): Resource<JSONObject> = request("GET", path, null)
 
+    /**
+     * Mengirim permintaan HTTP POST ke [path] dengan payload JSON opsional.
+     */
     fun post(path: String, body: JSONObject? = null): Resource<JSONObject> = request("POST", path, body)
 
+    /**
+     * Mengirim permintaan HTTP PUT ke [path] dengan payload JSON.
+     */
     fun put(path: String, body: JSONObject): Resource<JSONObject> = request("PUT", path, body)
 
+    /**
+     * Mengirim permintaan HTTP DELETE ke [path].
+     */
     fun delete(path: String): Resource<JSONObject> = request("DELETE", path, null)
 
+    /**
+     * Mengunggah file menggunakan permintaan HTTP POST multipart/form-data ke [path].
+     */
     fun postMultipart(path: String, fieldName: String, fileName: String, mimeType: String, bytes: ByteArray): Resource<JSONObject> {
         val cleanPath = path.trimStart('/')
         val fullUrl = baseUrl + cleanPath
@@ -83,6 +101,9 @@ class ApiClient(
         }
     }
 
+    /**
+     * Menjalankan permintaan HTTP ke URL utama, serta melakukan fallback ke `10.0.2.2` untuk emulator jika `127.0.0.1` gagal.
+     */
     private fun request(method: String, path: String, body: JSONObject?): Resource<JSONObject> {
         val cleanPath = path.trimStart('/')
         val primaryUrl = baseUrl + cleanPath
@@ -97,6 +118,9 @@ class ApiClient(
         return primaryResult
     }
 
+    /**
+     * Mengeksekusi koneksi HTTP, menyisipkan header otorisasi, lalu mem-parsing respons JSON menjadi [Resource].
+     */
     private fun executeRequest(method: String, fullUrl: String, body: JSONObject?): Resource<JSONObject> {
         return try {
             val connection = URL(fullUrl).openConnection() as HttpURLConnection
@@ -167,6 +191,9 @@ class ApiClient(
         }
     }
 
+    /**
+     * Mengekstrak pesan error yang paling relevan dari objek JSON respons API.
+     */
     private fun extractErrorMessage(json: JSONObject, status: Int): String {
         val errorsObj = json.optJSONObject("errors")
         if (errorsObj != null) {

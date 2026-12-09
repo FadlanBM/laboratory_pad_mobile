@@ -66,6 +66,10 @@ class FormPeminjamanActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Menginisialisasi tampilan awal form peminjaman, termasuk menampilkan jumlah karakter
+     * pada kolom tujuan dan memperbarui status tombol kirim.
+     */
     private fun setupViews() {
         val initialLength = binding.etTujuan.text?.length ?: 0
         binding.tvCharCount.text = "$initialLength/300"
@@ -130,6 +134,11 @@ class FormPeminjamanActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Mengatur seluruh event listener pada komponen form peminjaman, seperti tombol kembali,
+     * toggle ringkasan alat, pemilihan tanggal pinjam/kembali, validasi input teks,
+     * pemilihan guru pengampu, persetujuan syarat, dan pengiriman pengajuan peminjaman.
+     */
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
 
@@ -239,7 +248,7 @@ class FormPeminjamanActivity : AppCompatActivity() {
             }
             val mataKuliah = binding.etMataKuliah.text?.toString().orEmpty().trim()
             if (mataKuliah.isEmpty()) {
-                Toast.makeText(this, "Mata kuliah / kategori kegiatan wajib diisi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Mata pelajaran / kategori kegiatan wajib diisi", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val penanggungJawab = binding.tvSupervisorName.text?.toString().orEmpty().trim()

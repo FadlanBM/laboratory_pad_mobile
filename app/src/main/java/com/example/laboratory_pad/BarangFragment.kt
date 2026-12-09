@@ -119,6 +119,9 @@ class BarangFragment : Fragment() {
         )
     }
 
+    /**
+     * Menginisialisasi listener pada chip filter kategori awal sebelum data kategori dari server dimuat.
+     */
     private fun setupInitialChips() {
         val initialChips = listOf(
             Triple(binding.chipSemua, null as Long?, "Semua"),
